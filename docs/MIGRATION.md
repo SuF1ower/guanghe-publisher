@@ -15,6 +15,9 @@
 | MANON_SYNC_TOKEN | 可选，若不用账号密码，也可填 32 位 Agent Token |
 | PULL_TIME | 可选，每天自动拉取当天发布包的时间（`HH:mm`，如 `08:30`），留空关闭 |
 | PULL_AUTO_START | 可选，拉包解压完成后是否自动下发批量上传（`true` / `false`，默认 `false`） |
+| SSH_HOST / SSH_PORT / SSH_USER | 可选（内网 SSH 直写 SQLite 模式），同时填 `SSH_DB_PATH` 时优先走 SSH 写远端 `guanghe.db` |
+| SSH_PASSWORD / SSH_KEY_PATH | 二选一：填 SSH 登录密码（自动走 OpenSSH `SSH_ASKPASS` 临时脚本并在执行后立刻删除）或私钥路径 |
+| SSH_DB_PATH | 远端服务器上 `guanghe.db` 的绝对路径（如 `/srv/ManonGuangHe/storage/guanghe.db`） |
 
 ## 发布包与回流
 

@@ -10,6 +10,7 @@ import { scanLocalBatches } from './batch-scanner.mjs'
 import { createLedgerStore, localDate } from './ledger-store.mjs'
 import { createManonClient } from './manon-client.mjs'
 import { createScheduler } from './sync-scheduler.mjs'
+import { createSshSync } from './ssh-sync.mjs'
 
 const ALLOWED_ORIGIN = 'https://creator.guanghe.taobao.com'
 
@@ -45,9 +46,15 @@ export function createBridgeServer({ rootDir = '', host = '127.0.0.1', port = 17
     fetchImpl: options.fetchImpl, extractZip: options.extractZip,
     pollIntervalMs: options.pollIntervalMs, pollTimeoutMs: options.pollTimeoutMs
   })
+  const sshSync = createSshSync({
+    host: options.sshHost, port: options.sshPort, user: options.sshUser,
+    password: options.sshPassword, keyPath: options.sshKeyPath, dbPath: options.sshDbPath,
+    remotePython: options.sshPython, strictHostKey: options.sshStrictHostKey, runner: options.sshRunner
+  })
+  const deliver = sshSync.enabled ? sshSync.sync : undefined
   const store = createLedgerStore(temporary
-    ? { ...options, syncUrl: manon.syncUrl, getAuthHeaders: manon.canAuth ? manon.getAuthHeaders : undefined, dataDir: temporary, alertUrl: '' }
-    : { ...options, syncUrl: manon.syncUrl, getAuthHeaders: manon.canAuth ? manon.getAuthHeaders : undefined })
+    ? { ...options, syncUrl: manon.syncUrl, getAuthHeaders: manon.canAuth ? manon.getAuthHeaders : undefined, deliver, dataDir: temporary, alertUrl: '' }
+    : { ...options, syncUrl: manon.syncUrl, getAuthHeaders: manon.canAuth ? manon.getAuthHeaders : undefined, deliver })
   const queue = []
   const jobs = new Map()
   const history = []
@@ -306,6 +313,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     maxRetries: Number(env.MAX_RETRIES || 6), dailyTime: env.DAILY_TIME, retryMs: Number(env.RETRY_MS || 60000),
     pullTime: env.PULL_TIME || '', pullAutoStart: env.PULL_AUTO_START === 'true',
     pullAutoPublish: env.PULL_AUTO_PUBLISH === 'true', pullProductMode: env.PULL_PRODUCT_MODE || 'recommend_first',
+    sshHost: env.SSH_HOST || '', sshPort: Number(env.SSH_PORT || 22), sshUser: env.SSH_USER || '',
+    sshPassword: env.SSH_PASSWORD || '', sshKeyPath: env.SSH_KEY_PATH || '', sshDbPath: env.SSH_DB_PATH || '',
+    sshPython: env.SSH_PYTHON || 'python3', sshStrictHostKey: env.SSH_STRICT_HOST_KEY || 'accept-new',
     alertUrl: env.ALERT_WEBHOOK_URL || ''
   })
   const addr = await bridge.start()
