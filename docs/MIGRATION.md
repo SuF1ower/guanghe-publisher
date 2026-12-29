@@ -7,9 +7,14 @@
 
 | 变量 | 含义 |
 | --- | --- |
-| GUANGHE_ROOT | 日期目录的父目录，或不指定日期时直接使用的发布包目录 |
-| MANON_SYNC_URL | 接收作品的完整 HTTPS 地址，联调可用回环地址。留空只积压待发送数据 |
-| MANON_SYNC_TOKEN | Bearer 鉴权值，不含前缀。接收端无需鉴权时留空 |
+| GUANGHE_ROOT | 存放每日发布包的根目录（自动拉包会解压到其下的 `光合发布包_YYYY-MM-DD` 子目录） |
+| MANON_BASE_URL | ManonGuangHe 平台地址（如 `https://gh.example.com`），填了它就不用单独填 MANON_SYNC_URL |
+| MANON_USERNAME | ManonGuangHe 后台登录账号（推荐，自动登录并每 6 天/遇 401 自动续期） |
+| MANON_PASSWORD | ManonGuangHe 后台登录密码 |
+| MANON_SYNC_URL | 可选，显式指定回传地址，留空时自动取 `MANON_BASE_URL + /api/guanghe/works/sync` |
+| MANON_SYNC_TOKEN | 可选，若不用账号密码，也可填 32 位 Agent Token |
+| PULL_TIME | 可选，每天自动拉取当天发布包的时间（`HH:mm`，如 `08:30`），留空关闭 |
+| PULL_AUTO_START | 可选，拉包解压完成后是否自动下发批量上传（`true` / `false`，默认 `false`） |
 
 ## 发布包与回流
 

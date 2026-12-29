@@ -8,7 +8,7 @@ const defaultDir = fileURLToPath(new URL('./data/', import.meta.url))
 export const localDate = (date = new Date()) =>
   new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 
-export function createLedgerStore({ dataDir = defaultDir, syncUrl, token, alertUrl } = {}) {
+export function createLedgerStore({ dataDir = defaultDir, syncUrl, token, getAuthHeaders, alertUrl } = {}) {
   const file = (...parts) => path.join(dataDir, ...parts)
   const ledger = file('ledger', 'publish-ledger.jsonl')
   const pending = file('outbox', 'pending')
@@ -92,12 +92,19 @@ export function createLedgerStore({ dataDir = defaultDir, syncUrl, token, alertU
       if (!syncUrl) break
       const src = path.join(pending, name)
       try {
-        const response = await fetch(syncUrl, {
-          method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10000),
-          headers: { 'Content-Type': 'application/json', 'Idempotency-Key': name.slice(0, -5),
-            ...(token ? { 'X-Agent-Token': token, Authorization: 'Bearer ' + token } : {}) },
-          body: await readFile(src, 'utf8')
-        })
+        const rawBody = await readFile(src, 'utf8')
+        const sendOnce = async forceRefresh => {
+          const auth = getAuthHeaders
+            ? await getAuthHeaders(forceRefresh)
+            : (token ? { 'X-Agent-Token': token, Authorization: 'Bearer ' + token } : {})
+          return fetch(syncUrl, {
+            method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10000),
+            headers: { 'Content-Type': 'application/json', 'Idempotency-Key': name.slice(0, -5), ...auth },
+            body: rawBody
+          })
+        }
+        let response = await sendOnce(false)
+        if (response.status === 401 && getAuthHeaders) response = await sendOnce(true)
         if (!response.ok) throw new Error()
         const ack = await response.json().catch(() => null)
         if (ack?.ok === false || ack?.success === false) throw new Error()
