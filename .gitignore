@@ -1,0 +1,6 @@
+/bridge/data/
+/data/
+/.claude/
+.env
+*.log
+node_modules/
